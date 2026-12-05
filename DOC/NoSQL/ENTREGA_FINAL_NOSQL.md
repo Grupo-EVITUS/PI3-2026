@@ -14,7 +14,6 @@ Este documento reúne as evidências pedidas na entrega: por que usamos NoSQL, c
 | 3. Demonstrar CRUD e agregação | [3](#3-crud-na-aplicação) e [4](#4-agregações-e-consultas-elaboradas) |
 | 4. Mostrar a conexão da aplicação com o banco | [5](#5-como-a-aplicação-se-conecta-ao-mongodb) |
 | 5. Instalar e executar o projeto | [6](#6-instalação-e-execução) |
-| Roteiro do vídeo (5 a 10 min) | [ROTEIRO_VIDEO.md](ROTEIRO_VIDEO.md) |
 
 ---
 

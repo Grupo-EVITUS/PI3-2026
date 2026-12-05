@@ -12,7 +12,6 @@ O [planejamento e as revisões das seis sprints](DOC/Documentos/Sprint/README.md
 | Script de demonstração de CRUD e agregações (mongosh) e saída de uma execução | [demo_crud_agregacao.mongosh.js](DOC/NoSQL/demo_crud_agregacao.mongosh.js) · [saida_demo.txt](DOC/NoSQL/saida_demo.txt) |
 | Contrato das coleções (`$jsonSchema` e índices) | [src/Database/Schema.php](src/Database/Schema.php) |
 | Conexão com o MongoDB | [src/Database/Mongo.php](src/Database/Mongo.php) |
-| Roteiro do vídeo | [DOC/NoSQL/ROTEIRO_VIDEO.md](DOC/NoSQL/ROTEIRO_VIDEO.md) |
 | Vídeo explicativo (5 a 10 min) | _inserir o link do vídeo aqui_ |
 
 ## Requisitos

@@ -1,0 +1,249 @@
+# Saída real de DOC/NoSQL/demo_crud_agregacao.mongosh.js executado em MongoDB 7.0.48 (replica set rs0) em 05/12/2026.
+# Os ObjectIds mudam a cada execução.
+
+
+==================== 0. Coleções com validação ($jsonSchema) e índices ====================
+Coleções criadas: absences, attendance_sessions, classes, communications, guardians, justifications, student_guardians, students
+
+==================== 1. CREATE — insertOne / insertMany ====================
+Chamadas: 5 | ausências: 4 | comunicações: 4
+-- Validação: documento inválido é recusado pelo servidor
+{
+  recusado: true,
+  code: 121,
+  motivo: 'Document failed validation'
+}
+-- Índice único: segunda chamada para a mesma turma e data é recusada
+{
+  recusado: true,
+  code: 11000
+}
+
+==================== 2. READ — find, projeção, filtro em array embutido ====================
+-- Alunos ativos do 6º A (usa o índice students_class_active)
+[
+  {
+    name: 'Ana Souza',
+    registration_no: 'MAT-001'
+  },
+  {
+    name: 'Bruno Lima',
+    registration_no: 'MAT-002'
+  },
+  {
+    name: 'Carla Dias',
+    registration_no: 'MAT-003'
+  }
+]
+-- Documento completo de uma chamada (roster embutido)
+{
+  attendance_date: '2026-11-03',
+  class_name: '6º A',
+  entries: [
+    {
+      student_id: ObjectId('6b1372f9837189efae85d715'),
+      student_name: 'Ana Souza',
+      registration_no: 'MAT-001',
+      status: 'PRESENTE'
+    },
+    {
+      student_id: ObjectId('6b1372f9837189efae85d716'),
+      student_name: 'Bruno Lima',
+      registration_no: 'MAT-002',
+      status: 'AUSENTE'
+    },
+    {
+      student_id: ObjectId('6b1372f9837189efae85d717'),
+      student_name: 'Carla Dias',
+      registration_no: 'MAT-003',
+      status: 'PRESENTE'
+    }
+  ],
+  status: 'CONCLUIDA'
+}
+-- Chamadas em que Bruno faltou (consulta dentro do array com $elemMatch)
+[
+  {
+    attendance_date: '2026-11-03',
+    class_name: '6º A'
+  },
+  {
+    attendance_date: '2026-11-04',
+    class_name: '6º A'
+  }
+]
+-- Ausências pendentes entre 03 e 04/11, mais recentes primeiro
+[
+  {
+    absence_date: '2026-11-04',
+    status: 'PENDENTE'
+  },
+  {
+    absence_date: '2026-11-04',
+    status: 'PENDENTE'
+  },
+  {
+    absence_date: '2026-11-03',
+    status: 'PENDENTE'
+  },
+  {
+    absence_date: '2026-11-03',
+    status: 'PENDENTE'
+  }
+]
+-- explain(): a busca por turma+data usa o índice
+IXSCAN attendance_class_day_unique
+
+==================== 3. UPDATE — $set, $push e atualização posicional ====================
+-- Responsável ganha telefone ($set)
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+-- Justificativa recebida: ausência passa a RESPONDIDA
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+-- Desfazer falta: entries.$.status → PRESENTE e $push em corrections
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+-- Chamada após a correção
+{
+  entries: [
+    {
+      student_name: 'Ana Souza',
+      status: 'PRESENTE'
+    },
+    {
+      student_name: 'Bruno Lima',
+      status: 'PRESENTE'
+    },
+    {
+      student_name: 'Carla Dias',
+      status: 'PRESENTE'
+    }
+  ],
+  corrections: [
+    {
+      reason: 'Aluno chegou atrasado.'
+    }
+  ]
+}
+
+==================== 4. DELETE — remoção física do vínculo e arquivamento lógico ====================
+-- Remove o vínculo Bruno ↔ Marta (deleteOne)
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+-- Arquiva a aluna Eva (exclusão lógica: active=false)
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+-- Eva some da lista ativa, mas continua nas chamadas antigas
+{
+  ativos_7B: 1,
+  chamadas_com_Eva: 2
+}
+
+==================== 5. AGREGAÇÃO — frequência por turma ($match → $unwind → $group → $project) ====================
+-- Frequência de novembro/2026 por turma
+[
+  {
+    presencas: 7,
+    ausencias: 2,
+    turma: '6º A',
+    chamadas: 3,
+    taxa: 77.7,
+    faixa: 'vermelho'
+  },
+  {
+    presencas: 3,
+    ausencias: 1,
+    turma: '7º B',
+    chamadas: 2,
+    taxa: 75,
+    faixa: 'vermelho'
+  }
+]
+
+==================== 6. AGREGAÇÃO — ocorrências com $lookup (aluno, comunicações e justificativa) ====================
+-- Painel de ocorrências
+[
+  {
+    status: 'RESPONDIDA',
+    data: '2026-11-04',
+    aluno: 'Carla Dias',
+    comunicacoes: 1,
+    falhas: 0,
+    motivo: 'CONSULTA_MEDICA'
+  },
+  {
+    status: 'PENDENTE',
+    data: '2026-11-04',
+    aluno: 'Bruno Lima',
+    comunicacoes: 1,
+    falhas: 0,
+    motivo: null
+  },
+  {
+    status: 'PENDENTE',
+    data: '2026-11-03',
+    aluno: 'Davi Rocha',
+    comunicacoes: 1,
+    falhas: 0,
+    motivo: null
+  },
+  {
+    status: 'CANCELADA',
+    data: '2026-11-03',
+    aluno: 'Bruno Lima',
+    comunicacoes: 1,
+    falhas: 0,
+    motivo: null
+  }
+]
+
+==================== 7. AGREGAÇÃO — ranking de faltas por aluno ($group + $sort + $limit) ====================
+-- Alunos com mais faltas válidas no mês
+[
+  {
+    faltas: 1,
+    datas: [
+      '2026-11-04'
+    ],
+    aluno: 'Bruno Lima'
+  },
+  {
+    faltas: 1,
+    datas: [
+      '2026-11-04'
+    ],
+    aluno: 'Carla Dias'
+  },
+  {
+    faltas: 1,
+    datas: [
+      '2026-11-03'
+    ],
+    aluno: 'Davi Rocha'
+  }
+]
+
+Demonstração concluída no banco "saa_demo_nosql". Para remover: mongosh --eval 'db.getSiblingDB("saa_demo_nosql").dropDatabase()'

@@ -114,7 +114,7 @@ assert status == 200
 guest_status, guest_page = request(browser(), "/chamada")
 assert guest_status == 200 and 'action="/login"' in guest_page
 status, attendance_page = request(aoe, "/chamada?turma_id=" + attendance_class)
-assert status == 200 and "O envio depende da execução do worker SMTP" in attendance_page
+assert status == 200 and "Os responsáveis dos alunos marcados recebem o aviso" in attendance_page
 student_ids = re.findall(r'name="attendance\[([a-f0-9]{24})\]" value="PRESENTE"', attendance_page)
 assert len(student_ids) == 2 and first_id in student_ids
 partial = {"class_id": attendance_class, "absence_date": "2026-11-15",
@@ -218,8 +218,8 @@ for name, registration in [("Padrão A", "PD-001"), ("Padrão B", "PD-002")]:
         name=name, registration_no=registration, class_id=default_class, csrf_token=csrf(result)))
     assert status == 200 and name in result
 status, page = request(aoe, "/chamada?turma_id=" + default_class)
-assert status == 200 and "Marque somente quem faltou" in page and 'type="radio"' not in page
-assert page.count('type="checkbox" name="attendance[') == 2 and " checked" not in page
+assert status == 200 and "Marque o cartão de cada aluno que faltou" in page and 'type="radio"' not in page
+assert len(re.findall(r'type="checkbox"[^>]*name="attendance\[', page)) == 2 and " checked" not in page
 default_ids = re.findall(r'type="hidden" name="attendance\[([a-f0-9]{24})\]" value="PRESENTE"', page)
 assert len(default_ids) == 2
 
@@ -240,4 +240,4 @@ assert status == 200 and "1 presente(s) e" in result and "1 ausente(s)" in resul
 assert "Sem responsável ativo para: Padrão A." in result
 status, result = request(aoe, "/chamada", attendance_form("2026-11-18", include=[default_ids[0]], absent=[default_ids[0]]))
 assert status == 422 and "todos os alunos ativos" in result  # a chamada continua exigindo a turma inteira
-assert re.search(r'value="AUSENTE"\s+checked', result)  # a marcação é mantida após o erro
+assert re.search(r'value="AUSENTE"[^>]*\schecked', result)  # a marcação é mantida após o erro
